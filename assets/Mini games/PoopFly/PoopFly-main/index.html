@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POOP FLY — 64-Bit Tactical Arcade Survival</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <div id="game-container">
+      <!-- Main 800x600 Pixel-Art Game Canvas -->
+      <canvas id="game-canvas" width="800" height="600"></canvas>
+
+      <!-- Subtle CRT / Retro Scanline Overlay -->
+      <div id="crt-overlay" class="crt-enabled"></div>
+
+      <!-- IN-GAME RETRO ARCADE HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-top-bar">
+          <!-- Energy Meter -->
+          <div class="hud-panel energy-panel">
+            <div class="hud-label-row">
+              <span class="hud-label">ENERGY</span>
+              <span id="hud-energy-text" class="hud-value">100%</span>
+            </div>
+            <div class="energy-bar-outer">
+              <div id="hud-energy-fill" class="energy-bar-fill energy-green"></div>
+              <div class="energy-bar-segments"></div>
+            </div>
+          </div>
+
+          <!-- Level Name & Portal Progress -->
+          <div class="hud-panel level-panel">
+            <div id="hud-level-name" class="level-title">LVL 1: THE OUTDOORS</div>
+            <div class="portal-progress-row">
+              <span class="portal-label">EXIT PORTAL</span>
+              <div class="portal-bar-outer">
+                <div id="hud-portal-fill" class="portal-bar-fill"></div>
+              </div>
+              <span id="hud-portal-status" class="portal-status">300m</span>
+            </div>
+          </div>
+
+          <!-- Score & Controls Quick Bar -->
+          <div class="hud-panel score-panel">
+            <div class="score-row">
+              <span class="hud-label">SCORE</span>
+              <span id="hud-score" class="score-digits">000000</span>
+            </div>
+            <div class="sub-score-row">
+              <span class="hud-sub-label">BEST: <strong id="hud-high-score">000000</strong></span>
+              <div class="hud-quick-btns">
+                <button id="btn-hud-settings" class="hud-icon-btn" title="Level & Enemy Customizer (C)">⚙️</button>
+                <button id="btn-hud-mute" class="hud-icon-btn" title="Toggle Audio (M)">🔊</button>
+                <button id="btn-hud-pause" class="hud-icon-btn" title="Pause Game (P / ESC)">⏸</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Tactical Status Strip & Power-Up Timer Bar (Docked at Bottom Out of Play Space) -->
+        <div class="hud-bottom-stack">
+          <div id="hud-powerup-banner" class="powerup-hud-banner hidden">
+            <div class="powerup-hud-top">
+              <span id="hud-powerup-title" class="powerup-hud-title">⚡ APEX OVERDRIVE</span>
+              <span id="hud-powerup-hint" class="powerup-hud-hint">TAP TO MICRO-DASH &amp; SHRED ENEMIES!</span>
+            </div>
+            <div class="powerup-bar-outer">
+              <div id="hud-powerup-fill" class="powerup-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-bottom-bar">
+            <div class="hud-controls-hint">
+              <span class="key-badge">CLICK / SPACE / W</span> Flap / Power Action
+              <span class="sep">|</span>
+              <span class="key-badge">A / D</span> Bank / Dash Dir
+              <span class="sep">|</span>
+              <span class="key-badge">RIGHT-CLICK / E</span> Poop Bomb / Detonate Vortex
+            </div>
+            <div id="hud-threat-alert" class="threat-alert hidden">⚠ PREDATOR LOCK-ON!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN MENU OVERLAY -->
+      <div id="menu-screen" class="overlay-screen">
+        <div class="menu-card">
+          <div class="pixel-badge">64-BIT STYLIZED ARCADE SURVIVAL</div>
+          <h1 class="game-title">
+            <span class="title-poop">POOP</span> <span class="title-fly">FLY</span>
+          </h1>
+          <p class="game-subtitle">
+            Buzz through 7 hazardous rooms, feast on gourmet scraps, grab wacky P-P-Power-Ups, and outmaneuver relentless household predators!
+          </p>
+
+          <!-- Food Legend Preview -->
+          <div class="legend-strip">
+            <div class="legend-item">
+              <span class="legend-dot apple-dot"></span>
+              <span>Ruby Apple <strong>+10%</strong></span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot sandwich-dot"></span>
+              <span>Deli Sandwich <strong>+30%</strong></span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot burger-dot"></span>
+              <span>Pixel Burger <strong>+50%</strong></span>
+            </div>
+          </div>
+
+          <!-- P-P-Power-Up Frequency Selector (Normal vs Dev Mode) -->
+          <div class="powerup-mode-selector">
+            <div class="powerup-mode-label">⚡ P-P-POWER-UP SPAWN MODE:</div>
+            <div class="powerup-mode-buttons">
+              <button id="btn-mode-normal" class="mode-choice-btn active" type="button">
+                <span class="mode-title">Normal Level of Power-Ups</span>
+                <span class="mode-sub">Standard Arcade Pacing</span>
+              </button>
+              <button id="btn-mode-dev" class="mode-choice-btn" type="button">
+                <span class="mode-title">Dev Level of Power-Ups</span>
+                <span class="mode-sub">All 5 Every ~30s (+ Keys 1–5)</span>
+              </button>
+            </div>
+            <div class="powerup-mini-roster">
+              <span title="Radioactive Espresso Can">⚡ Apex Overdrive</span> •
+              <span title="Golden Subwoofer Megaphone">📢 Sonic Screech</span> •
+              <span title="Singularity Toilet Plunger">🪠 Kinetic Vortex</span> •
+              <span title="Ghost Pepper Hot Sauce">🌶️ Phoenix Barrage</span> •
+              <span title="Melting Quantum Watch">⏱️ Chrono-Shift</span>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start-game" class="arcade-btn btn-primary">
+              ▶ START SURVIVAL RUN
+            </button>
+            <button id="btn-open-settings" class="arcade-btn btn-secondary">
+              ⚙ LEVEL &amp; PREDATOR CUSTOMIZER
+            </button>
+          </div>
+
+          <div class="menu-footer-controls">
+            <div><strong>FLIGHT:</strong> Hold/Click Mouse, <kbd>SPACE</kbd>, <kbd>W</kbd>, or <kbd>↑</kbd></div>
+            <div><strong>MANEUVER:</strong> <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> to dodge &amp; align portals</div>
+            <div><strong>POOP BOMB:</strong> Right-Click, <kbd>E</kbd>, or <kbd>X</kbd> to splat enemies below</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEVEL SETTINGS & PREDATOR CUSTOMIZER MODAL -->
+      <div id="settings-screen" class="overlay-screen hidden">
+        <div class="settings-card">
+          <div class="settings-header">
+            <div>
+              <div class="pixel-badge">SANDBOX &amp; ECOSYSTEM ENGINE</div>
+              <h2>LEVEL &amp; PREDATOR CUSTOMIZER</h2>
+            </div>
+            <button id="btn-close-settings" class="close-btn" title="Close">&times;</button>
+          </div>
+
+          <p class="settings-desc">
+            Select any of the 7 interconnected levels to configure which tactical predators spawn in that environment, or launch directly into your chosen room.
+          </p>
+
+          <!-- Level Tabs (1 - 7) -->
+          <div id="level-selector-tabs" class="level-tabs"></div>
+
+          <!-- Active Level Details & Enemy Toggles -->
+          <div class="customizer-body">
+            <div class="level-preview-box">
+              <div class="level-preview-header">
+                <span id="customizer-level-badge" class="level-num-badge">LEVEL 1</span>
+                <h3 id="customizer-level-title">The Outdoors</h3>
+              </div>
+              <p id="customizer-level-lore" class="level-lore-text"></p>
+              <div class="portal-info-box">
+                <div class="portal-info-row">
+                  <span class="portal-tag">EXIT PORTAL:</span>
+                  <span id="customizer-portal-desc">Open Basement Window / Manhole</span>
+                </div>
+                <div class="portal-info-row">
+                  <span class="portal-tag">ROUTE MODE:</span>
+                  <select id="select-portal-routing" class="arcade-select">
+                    <option value="sequential">Sequential Tour (Lvl 1 → 2 → 3 → 4 → 5 → 6 → 7)</option>
+                    <option value="thematic">In-World Lore Connections (Outdoors→Sewer, Bathroom→Sewer, Bedroom→Hallway)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="enemy-toggles-box">
+              <div class="toggles-header">
+                <span>ACTIVE PREDATORS IN THIS ROOM</span>
+                <button id="btn-reset-level-defaults" class="mini-link-btn">Reset Room Defaults</button>
+              </div>
+              <div id="enemy-toggle-list" class="enemy-toggle-list">
+                <!-- Populated dynamically by game.js -->
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-footer">
+            <button id="btn-reset-all-defaults" class="arcade-btn btn-outline">
+              ↺ RESET ALL 7 LEVELS
+            </button>
+            <div class="settings-footer-right">
+              <button id="btn-save-settings" class="arcade-btn btn-secondary">
+                ✓ SAVE &amp; RETURN
+              </button>
+              <button id="btn-play-selected-level" class="arcade-btn btn-primary">
+                ▶ PLAY THIS LEVEL NOW
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAUSE OVERLAY -->
+      <div id="pause-screen" class="overlay-screen hidden">
+        <div class="menu-card compact-card">
+          <div class="pixel-badge">GAME PAUSED</div>
+          <h2 class="pause-title">FLIGHT SUSPENDED</h2>
+          <div class="menu-actions">
+            <button id="btn-resume-game" class="arcade-btn btn-primary">▶ RESUME FLIGHT</button>
+            <button id="btn-pause-settings" class="arcade-btn btn-secondary">⚙ PREDATOR CUSTOMIZER</button>
+            <button id="btn-pause-restart" class="arcade-btn btn-outline">↺ RESTART LEVEL</button>
+            <button id="btn-pause-menu" class="arcade-btn btn-outline">⌂ MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div id="gameover-screen" class="overlay-screen hidden">
+        <div class="menu-card gameover-card">
+          <div class="pixel-badge danger-badge">SPLAT! — RUN TERMINATED</div>
+          <h2 class="gameover-title">GAME OVER</h2>
+          <div id="gameover-cause" class="death-cause-banner">
+            CAUSE OF DEATH: CRUSHED BY LETHAL FLYSWATTER
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="go-final-score" class="stat-val highlight-val">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">HIGH SCORE</span>
+              <span id="go-high-score" class="stat-val">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">ROOM REACHED</span>
+              <span id="go-level-reached" class="stat-val">Level 1</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label">FOOD DEVOURED</span>
+              <span id="go-food-eaten" class="stat-val">0</span>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-restart-run" class="arcade-btn btn-primary">
+              ↺ INSTANT RETRY (CURRENT ROOM)
+            </button>
+            <button id="btn-restart-from-lvl1" class="arcade-btn btn-secondary">
+              ▶ NEW RUN FROM LEVEL 1
+            </button>
+            <div class="split-actions">
+              <button id="btn-gameover-settings" class="arcade-btn btn-outline">⚙ CUSTOMIZE ROOMS</button>
+              <button id="btn-gameover-menu" class="arcade-btn btn-outline">⌂ MAIN MENU</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Scripts in Clean OOP Order -->
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
