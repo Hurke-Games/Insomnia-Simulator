@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Square Eel Stapler</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020617;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, #082f49 0%, #020617 100%);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+      max-height: 750px;
+      aspect-ratio: 16 / 10;
+      object-fit: contain;
+      background-color: #020617;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      border-radius: 8px;
+      cursor: crosshair;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .overlay > * {
+      pointer-events: auto;
+    }
+
+    /* Top HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-left, .hud-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      backdrop-filter: blur(4px);
+    }
+    .badge-amber {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+    }
+    .badge-cyan {
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #38bdf8;
+    }
+    .badge-fuchsia {
+      border-color: rgba(217, 70, 239, 0.5);
+      color: #e879f9;
+    }
+    .badge-emerald {
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #34d399;
+    }
+    .btn-hud {
+      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-hud:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Title Screen */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, #0c4a6e 0%, #031c30 50%, #020617 90%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 30px 20px;
+      z-index: 30;
+    }
+    .title-header {
+      width: 100%;
+      max-width: 1000px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .title-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: auto 0;
+      gap: 16px;
+    }
+    .fancy-title-box {
+      position: relative;
+      padding: 18px 36px;
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.15) 0%, rgba(2, 6, 23, 0.8) 100%);
+      border: 2px solid #38bdf8;
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.4), inset 0 0 20px rgba(56, 189, 248, 0.2);
+    }
+    .staple-accent-top {
+      position: absolute;
+      top: -6px;
+      left: 30px;
+      right: 30px;
+      height: 10px;
+      border-top: 4px solid #f1f5f9;
+      border-left: 4px solid #f1f5f9;
+      border-right: 4px solid #f1f5f9;
+      border-radius: 3px 3px 0 0;
+    }
+    .staple-accent-bottom {
+      position: absolute;
+      bottom: -6px;
+      left: 30px;
+      right: 30px;
+      height: 10px;
+      border-bottom: 4px solid #f1f5f9;
+      border-left: 4px solid #f1f5f9;
+      border-right: 4px solid #f1f5f9;
+      border-radius: 0 0 3px 3px;
+    }
+    .fancy-title {
+      font-size: 58px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 45%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.8));
+      line-height: 1.1;
+    }
+    .fancy-subtitle {
+      font-family: monospace;
+      font-size: 13px;
+      letter-spacing: 4px;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .stage-selector {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .stage-btn {
+      padding: 12px 18px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      color: #cbd5e1;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      min-width: 140px;
+    }
+    .stage-btn.active {
+      background: rgba(14, 165, 233, 0.25);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+    }
+    .stage-tier {
+      font-family: monospace;
+      font-size: 10px;
+      color: #38bdf8;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    .stage-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .btn-start {
+      padding: 16px 42px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+      color: #020617;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.5);
+      transition: all 0.2s;
+    }
+    .btn-start:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 45px rgba(16, 185, 129, 0.7);
+    }
+    .title-footer {
+      font-family: monospace;
+      font-size: 12px;
+      color: #64748b;
+      letter-spacing: 1px;
+    }
+
+    /* Modals */
+    .modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 40;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 650px;
+      background: #0b1329;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .modal-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #38bdf8;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 12px;
+    }
+    .upgrades-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    .upgrade-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .upgrade-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .upgrade-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: #f1f5f9;
+    }
+    .upgrade-desc {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.3;
+    }
+    .upgrade-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .btn-buy {
+      padding: 5px 12px;
+      background: #f59e0b;
+      color: #020617;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 11px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-buy:disabled {
+      background: #334155;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #020617;
+      font-weight: 900;
+      font-size: 15px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* Dining Hall Action Banner */
+    #dining-banner {
+      position: absolute;
+      top: 65px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #10b981;
+      padding: 8px 18px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .btn-shop-trigger {
+      padding: 6px 14px;
+      background: #10b981;
+      color: #020617;
+      font-weight: 900;
+      font-size: 11px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    /* Floating Paper Note Banner */
+    #note-banner {
+      position: absolute;
+      top: 65px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fef08a;
+      color: #78350f;
+      border: 2px solid #ca8a04;
+      padding: 10px 18px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      max-width: 650px;
+    }
+    .note-icon {
+      font-size: 24px;
+    }
+    .note-tag {
+      font-family: monospace;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #92400e;
+    }
+    .note-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: #451a03;
+      line-height: 1.3;
+    }
+    .note-close {
+      background: none;
+      border: none;
+      font-size: 16px;
+      color: #78350f;
+      cursor: pointer;
+      padding: 2px 6px;
+      font-weight: bold;
+    }
+
+    #party-banner {
+      position: absolute;
+      top: 25px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #f59e0b;
+      padding: 10px 22px;
+      border-radius: 24px;
+      box-shadow: 0 0 35px rgba(245, 158, 11, 0.5);
+    }
+
+    /* DOG IS COMING Urgent Countdown Banner */
+    #dog-alert-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(185, 28, 28, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .dog-alert-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 18px;
+      padding: 40px;
+      border: 4px solid #ef4444;
+      border-radius: 20px;
+      animation: redStrobe 0.25s infinite alternate;
+    }
+    @keyframes redStrobe {
+      0% { background: rgba(15, 23, 42, 0.9); box-shadow: 0 0 60px #ef4444, inset 0 0 40px #ef4444; }
+      100% { background: rgba(127, 29, 29, 0.95); box-shadow: 0 0 100px #dc2626, inset 0 0 70px #b91c1c; }
+    }
+    .alert-title-huge {
+      font-family: Impact, system-ui, sans-serif;
+      font-size: 78px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #fef08a;
+      text-shadow: 0 0 25px #ef4444, 4px 4px 0 #0f172a;
+      text-transform: uppercase;
+      animation: pulseAlert 0.25s infinite alternate;
+      line-height: 1;
+    }
+    @keyframes pulseAlert {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.06); }
+    }
+    .alert-subtext {
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #fca5a5;
+    }
+    .urgent-timer {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 64px;
+      font-weight: 900;
+      color: #ffffff;
+      background: #020617;
+      border: 3px solid #ef4444;
+      padding: 10px 32px;
+      border-radius: 12px;
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.8);
+      letter-spacing: 4px;
+    }
+    .alert-warning-bar {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: bold;
+      color: #fef08a;
+      letter-spacing: 2px;
+    }
+
+    /* Mock Pokémon Turn-Based Battle Screen */
+    #battle-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .battle-arena {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      height: 580px;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 100%);
+      border: 4px solid #38bdf8;
+      border-radius: 16px;
+      box-shadow: 0 0 50px rgba(56, 189, 248, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px;
+      overflow: hidden;
+    }
+    .batman-flash {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-6deg);
+      z-index: 80;
+      pointer-events: none;
+      animation: batmanPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .dog-bark-flash {
+      position: absolute;
+      top: 36%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 85;
+      pointer-events: none;
+      animation: barkPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes barkPop {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(5deg); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.1) rotate(-2deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+    .dog-bark-box {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 4px solid #f59e0b;
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.7), 8px 8px 0px rgba(0, 0, 0, 0.8);
+      padding: 16px 32px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .dog-bark-round {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 900;
+      color: #94a3b8;
+      letter-spacing: 2px;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+    }
+    .dog-bark-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .dog-bark-emoji {
+      font-size: 44px;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+      animation: dogHeadBob 0.5s infinite alternate ease-in-out;
+    }
+    @keyframes dogHeadBob {
+      0% { transform: rotate(-6deg) scale(1); }
+      100% { transform: rotate(8deg) scale(1.12); }
+    }
+    .dog-bark-titles {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+    .dog-bark-who {
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fbbf24;
+      letter-spacing: 1.5px;
+    }
+    .dog-bark-action {
+      font-family: Impact, sans-serif;
+      font-size: 34px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 2px;
+      text-shadow: 2px 2px 0px #000000;
+    }
+    .dog-bark-highlight {
+      color: #f59e0b;
+      text-shadow: 0 0 20px #f59e0b, 3px 3px 0px #000000;
+      display: inline-block;
+      animation: pulseBark 0.4s infinite alternate;
+    }
+    @keyframes pulseBark {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.12); }
+    }
+    @keyframes batmanPop {
+      0% { transform: translate(-50%, -50%) rotate(-20deg) scale(0.2); opacity: 0; }
+      70% { transform: translate(-50%, -50%) rotate(-4deg) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -50%) rotate(-6deg) scale(1); opacity: 1; }
+    }
+    .batman-starburst {
+      background: #fef08a;
+      border: 6px solid #0f172a;
+      box-shadow: 10px 10px 0px #ef4444, -6px -6px 0px #38bdf8;
+      padding: 16px 36px;
+      transform: skew(-8deg);
+      font-family: Impact, sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      color: #ef4444;
+      letter-spacing: 2px;
+      text-shadow: 3px 3px 0px #0f172a;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .battle-units-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      flex: 1;
+      padding: 10px 20px;
+    }
+    .battle-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .unit-status-box {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #64748b;
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-width: 220px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+    .unit-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 900;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .dog-unit .unit-header { color: #f59e0b; }
+    .fish-unit .unit-header { color: #f97316; }
+    .hp-bar-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hp-label {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+    .hp-bar {
+      flex: 1;
+      height: 12px;
+      background: #334155;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #22c55e);
+      transition: width 0.3s;
+    }
+    .unit-stats {
+      display: flex;
+      justify-content: space-between;
+      font-family: monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+    .stat-badge {
+      color: #f87171;
+      font-weight: bold;
+    }
+    .unit-sprite {
+      font-size: 64px;
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,0.6));
+    }
+    .battle-console {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      min-height: 130px;
+    }
+    .battle-text-box {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      font-family: monospace;
+      font-weight: bold;
+    }
+    .battle-commands {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .btn-battle {
+      padding: 10px 6px;
+      background: #1e293b;
+      border: 1px solid #64748b;
+      color: #f8fafc;
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-battle:hover {
+      background: #0284c7;
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+    .btn-battle.btn-sub {
+      background: #0f172a;
+      border-color: #475569;
+      color: #94a3b8;
+    }
+    .btn-battle.btn-sub:hover {
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .battle-sub-popup {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      width: 290px;
+      background: #0b1329;
+      border: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 0 25px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 70;
+    }
+    .sub-popup-title {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 900;
+      color: #38bdf8;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 4px;
+    }
+    .sub-popup-content {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .sub-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .sub-item-row:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+    .btn-sub-close {
+      padding: 6px;
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    /* Mystery Chest Roulette Modal */
+    .chest-roulette-block {
+      margin: 0 auto;
+      width: 220px;
+      height: 200px;
+      background: radial-gradient(circle at 50% 30%, #334155 0%, #0f172a 100%);
+      border: 4px solid #f59e0b;
+      border-radius: 20px;
+      box-shadow: 0 0 35px rgba(245, 158, 11, 0.4), inset 0 0 20px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .chest-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+    }
+    .chest-big-icon {
+      font-size: 72px;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.6));
+      line-height: 1;
+      margin-bottom: 6px;
+      transition: transform 0.2s;
+    }
+    .chest-card-name {
+      font-size: 15px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .chest-card-tag {
+      font-family: monospace;
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .chest-shaking {
+      animation: chestVibrate 0.08s infinite ease-in-out !important;
+    }
+    @keyframes chestVibrate {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-6px, 3px) rotate(-4deg); }
+      50% { transform: translate(6px, -3px) rotate(4deg); }
+      75% { transform: translate(-4px, -2px) rotate(-2deg); }
+      100% { transform: translate(4px, 2px) rotate(2deg); }
+    }
+    .fancy-gold-glow {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 45px rgba(250, 204, 21, 0.9), inset 0 0 25px rgba(234, 179, 8, 0.5) !important;
+      background: radial-gradient(circle at 50% 30%, #713f12 0%, #1c1917 100%) !important;
+    }
+    .gotcha-flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: gotchaPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .gotcha-starburst {
+      background: #ef4444;
+      color: #fef08a;
+      font-family: 'Impact', 'Arial Black', sans-serif;
+      font-size: 46px;
+      letter-spacing: 3px;
+      padding: 16px 36px;
+      transform: rotate(-6deg);
+      border: 5px solid #ffffff;
+      box-shadow: 0 0 40px #ef4444, inset 0 0 15px #b91c1c;
+      clip-path: polygon(
+        0% 15%, 15% 15%, 20% 0%, 35% 12%, 50% 0%, 65% 12%, 80% 0%, 85% 15%,
+        100% 15%, 90% 35%, 100% 50%, 90% 65%, 100% 85%, 85% 85%, 80% 100%,
+        65% 88%, 50% 100%, 35% 88%, 20% 100%, 15% 85%, 0% 85%, 10% 65%,
+        0% 50%, 10% 35%
+      );
+      text-shadow: 3px 3px 0 #000000;
+    }
+    @keyframes gotchaPop {
+      0% { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+      70% { transform: scale(1.1) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1.0) rotate(0deg); opacity: 1; }
+    }
+
+    /* Day 1 Fishing Tutorial Banner */
+    .tutorial-banner {
+      position: absolute;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #38bdf8;
+      border-radius: 30px;
+      padding: 8px 24px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fef08a;
+      letter-spacing: 1px;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+      z-index: 45;
+      pointer-events: none;
+      animation: pulse 1.6s infinite alternate;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Bottom Debt Bar */
+    .debt-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      background: linear-gradient(90deg, #1e1b4b 0%, #311042 50%, #1e1b4b 100%);
+      border-top: 2px solid #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 13px;
+      color: #fca5a5;
+      z-index: 55;
+      pointer-events: none;
+      box-shadow: 0 -2px 10px rgba(239, 68, 68, 0.4);
+    }
+
+    /* 10th Purchase Sparkly Style */
+    @keyframes sparkleGlow {
+      0% { box-shadow: 0 0 15px #facc15, 0 0 30px #ec4899; filter: hue-rotate(0deg); }
+      50% { box-shadow: 0 0 25px #38bdf8, 0 0 45px #a855f7; filter: hue-rotate(180deg); }
+      100% { box-shadow: 0 0 15px #facc15, 0 0 30px #ec4899; filter: hue-rotate(360deg); }
+    }
+    .sparkly-name-btn {
+      background: linear-gradient(135deg, #facc15, #ec4899, #38bdf8, #a855f7) !important;
+      background-size: 300% 300% !important;
+      animation: sparkleGlow 1.8s infinite linear !important;
+      border: 2px solid #ffffff !important;
+      font-weight: 900 !important;
+      color: #020617 !important;
+      text-shadow: 0 0 6px #ffffff;
+    }
+
+    /* Mobile Touchscreen Controls */
+    .touch-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 24px;
+    }
+    .touch-overlay.hidden {
+      display: none !important;
+    }
+    .touch-cluster {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .touch-btn {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      background: rgba(15, 23, 42, 0.75);
+      color: #38bdf8;
+      border-radius: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      transition: transform 0.08s, background 0.08s, border-color 0.08s;
+      cursor: pointer;
+    }
+    .touch-btn:active {
+      transform: scale(0.92);
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .dpad-btn {
+      width: 58px;
+      height: 52px;
+      font-size: 20px;
+    }
+    .dpad-middle-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .dpad-center {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px dashed rgba(56, 189, 248, 0.3);
+    }
+    .touch-cluster-right {
+      gap: 10px;
+    }
+    .touch-actions-row {
+      display: flex;
+      gap: 10px;
+    }
+    .touch-btn-sub {
+      width: 62px;
+      height: 56px;
+      font-size: 20px;
+      border-color: rgba(245, 158, 11, 0.6);
+      color: #fbbf24;
+    }
+    .touch-btn-sub:active {
+      background: rgba(245, 158, 11, 0.4);
+      border-color: #fbbf24;
+    }
+    .touch-btn-primary {
+      width: 134px;
+      height: 68px;
+      font-size: 17px;
+      letter-spacing: 1px;
+      border-color: #ec4899;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.45), rgba(139, 92, 246, 0.45));
+      color: #fbcfe8;
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
+    }
+    .touch-btn-primary:active {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.75), rgba(139, 92, 246, 0.75));
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="1200" height="750"></canvas>
+
+    <!-- Top Playing HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="badge badge-cyan" id="hud-day">DAY 1</div>
+        <div class="badge" id="hud-stage">SLEEPY BAIT DOCK</div>
+        <div class="badge badge-amber" id="hud-phase">PHASE 1: NIGHT EEL HUNT</div>
+      </div>
+      <div class="hud-right">
+        <div class="badge badge-cyan" id="hud-ammo">EELS: 2</div>
+        <div class="badge badge-amber" id="hud-clout">CLOUT: 0</div>
+        <div class="badge badge-fuchsia hidden" id="hud-towed">TOWED: 0</div>
+        <button class="btn-hud hidden" id="hud-reel-in" style="border-color:#ef4444; color:#fca5a5; font-weight:bold;">REEL IN (R)</button>
+        <button class="btn-hud" id="hud-place-net">NET (N)</button>
+        <button class="btn-hud" id="hud-skip">SKIP ⏩</button>
+        <button class="btn-hud" id="hud-mute">MUTE</button>
+        <button class="btn-hud" id="hud-touch-toggle" title="Toggle Touch Controls">📱 TOUCH</button>
+        <button class="btn-hud" id="hud-pause">PAUSE</button>
+      </div>
+    </div>
+
+    <!-- Day 1 Fishing Tutorial Banner -->
+    <div id="day1-tutorial-banner" class="tutorial-banner hidden">
+      💡 Hold to throw further, use mouse to aim
+    </div>
+
+    <!-- Dining Hall Action Banner -->
+    <div id="dining-banner" class="hidden">
+      <span style="font-size:12px; font-weight:bold; color:#cbd5e1;" id="dining-status-text">
+        Click seated diners to staple Square Eels!
+      </span>
+      <button class="btn-shop-trigger" id="btn-open-shop">UPGRADE SHOP ➔</button>
+    </div>
+
+    <!-- Paper Note Banner -->
+    <div id="note-banner" class="hidden">
+      <div class="note-icon">📜</div>
+      <div style="flex:1;">
+        <div class="note-tag">MARINE BIOLOGY NOTE (HIGHLY SUSPECT)</div>
+        <div id="note-text" class="note-text">Humans are known to be the least intelligent species of fish...</div>
+      </div>
+      <button id="note-close-btn" class="note-close">✕</button>
+    </div>
+
+    <!-- Live Animated Party Banner -->
+    <div id="party-banner" class="hidden">
+      <div style="font-size:13px; font-weight:900; color:#f59e0b; text-transform:uppercase; letter-spacing:1px;">
+        🎉 THE CELEBRATION NEVER ENDS! (CLICK CANVAS FOR MORE CONFETTI) 🎉
+      </div>
+      <button class="btn-shop-trigger" id="btn-party-continue" style="background:linear-gradient(135deg, #f59e0b, #ec4899); font-size:11px; padding:8px 16px;">
+        VIEW FINAL CEREMONY SCORES ➔
+      </button>
+    </div>
+
+    <!-- Start / Title Screen -->
+    <div id="title-screen">
+      <div class="title-header">
+        <div style="font-family:monospace; font-size:12px; color:#38bdf8; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <span>● PROCEDURAL 2D ARCADE SIMULATOR</span>
+          <span id="title-diamond-pill" class="badge badge-cyan" style="font-size:11px;">💎 <span id="title-diamond-count">0</span> DIAMONDS</span>
+          <span id="title-dice-pill" class="badge badge-amber" style="font-size:11px;">🎲 <span id="title-dice-count">0</span> DICE</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-hud" id="title-real-store-btn" style="border-color:#22c55e; color:#22c55e; font-size:10px;" title="Real Store for Money">💳 REAL STORE ($)</button>
+          <button class="btn-hud" id="title-touch-btn" title="Toggle On-Screen Touch Controls">📱 TOUCH</button>
+          <button class="btn-hud" id="title-mute-btn">SOUND: ON</button>
+        </div>
+      </div>
+
+      <div class="title-center">
+        <!-- Fancy Title Lockup -->
+        <div class="fancy-title-box">
+          <div class="staple-accent-top"></div>
+          <div class="fancy-title">Square Eel Stapler</div>
+          <div class="fancy-subtitle">NIGHT HARPOON · SHORELINE HOOK · BANQUET STAPLING</div>
+          <div class="staple-accent-bottom"></div>
+        </div>
+
+        <!-- Stage selector -->
+        <div style="margin-top: 10px;">
+          <div style="font-size: 11px; font-family: monospace; color: #94a3b8; margin-bottom: 6px;">
+            SELECT COASTAL TERRITORY
+          </div>
+          <div class="stage-selector">
+            <button class="stage-btn active" data-stage="1">
+              <div class="stage-tier">Tier 1</div>
+              <div class="stage-name">Sleepy Bait Dock</div>
+            </button>
+            <button class="stage-btn" data-stage="2">
+              <div class="stage-tier">Tier 2</div>
+              <div class="stage-name">Sunburn Boardwalk</div>
+            </button>
+            <button class="stage-btn" data-stage="3">
+              <div class="stage-tier">Tier 3</div>
+              <div class="stage-name">Sovereign Yacht Club</div>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-start" id="btn-start-game">START HUNT [SPACE]</button>
+
+        <!-- Mystery Chest Pull Banner (Revealed only after player wins at least 1 diamond!) -->
+        <div id="title-chest-container" class="hidden" style="margin-top: 14px; text-align: center;">
+          <button class="btn-primary" id="btn-pull-chest" style="background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #8b5cf6 100%); font-size: 15px; padding: 12px 28px; box-shadow: 0 0 25px rgba(245, 158, 11, 0.4); border: 2px solid #fde047; cursor:pointer;">
+            🎁 PULL MYSTERY CHEST (COST: 1 💎)
+          </button>
+          <div style="font-size: 10px; color: #94a3b8; font-family: monospace; margin-top: 5px;">
+            MYSTERY CHEST BLOCK · CYCLES THROUGH 10 CHESTS
+          </div>
+        </div>
+      </div>
+
+      <div class="title-footer">
+        WASD: Move · Click/Space: Harpoon / Cast / Staple · N: Deploy Beach Net · Esc: Pause
+      </div>
+    </div>
+
+    <!-- Upgrade Shop Modal -->
+    <div id="shop-modal" class="modal hidden">
+      <div class="modal-box">
+        <div class="modal-title">
+          <span>Smuggler's Reef & Armory</span>
+          <span style="color:#fbbf24; font-family:monospace; font-size:16px;" id="shop-clout-display">0 CLOUT</span>
+        </div>
+        <div class="upgrades-grid" id="upgrades-container">
+          <!-- Populated by JS -->
+        </div>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+          <button class="btn-hud" id="btn-open-real-store" style="padding:14px; border:1px solid #22c55e; color:#22c55e; font-weight:bold; cursor:pointer;" title="Official In-App Purchases">
+            💳 REAL STORE ($)
+          </button>
+          <button class="btn-primary" id="btn-next-day" style="flex:1;">PROCEED TO NEXT DAY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="modal hidden">
+      <div class="modal-box" style="max-width:380px; text-align:center;">
+        <div class="modal-title" style="justify-content:center;">GAME PAUSED</div>
+        <p style="color:#94a3b8; font-size:13px;">Take a breath. The square eels aren't going anywhere.</p>
+        <button class="btn-primary" id="btn-resume">RESUME HUNT</button>
+        <button class="btn-hud" style="width:100%; padding:10px;" id="btn-pause-title">RETURN TO TITLE</button>
+      </div>
+    </div>
+
+    <!-- Special Cutscene Overlay (Day 3 > 20 points: Pin the Eel on the Donkey) -->
+    <div id="cutscene-modal" class="modal hidden">
+      <div class="modal-box" style="max-width:700px; text-align:center; border-color:#f59e0b; box-shadow:0 0 50px rgba(245,158,11,0.3);">
+        <div class="modal-title" style="color:#f59e0b; justify-content:center;">
+          ★ THE GRAND GALA: PIN THE EEL ON THE HUMAN! ★
+        </div>
+        <p style="color:#cbd5e1; font-size:14px; line-height:1.5;">
+          End of Day 3 Spectacular! With over 20 Clout amassed, Gerald is blindfolded on the grand gala stage with a wriggling Square Eel and the heavy-duty stapler, ready for the legendary parlor game!
+        </p>
+        <div style="padding:15px; background:rgba(0,0,0,0.5); border-radius:10px; border:1px dashed #f59e0b;">
+          <div id="cutscene-dialogue" style="font-size:16px; font-weight:bold; color:#38bdf8;">
+            "See Brenda? I told you they'd love it!"
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-cutscene-staple" style="background:linear-gradient(135deg, #f59e0b, #ef4444); font-size:18px;">
+          STAPLE THE SQUARE EEL! 📌
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Modal (Caught by Dog) -->
+    <div id="gameover-modal" class="modal hidden">
+      <div class="modal-box" style="max-width:440px; text-align:center; border-color:#ef4444; box-shadow:0 0 50px rgba(239,68,68,0.4);">
+        <div class="modal-title" style="justify-content:center; color:#ef4444;">
+          🐶 REELED IN BY A DOG!
+        </div>
+        <div style="padding:15px; background:rgba(0,0,0,0.4); border-radius:10px; margin:10px 0;">
+          <div style="font-size:16px; font-weight:bold; color:#fca5a5; font-style:italic;" id="gameover-dog-quote">
+            "How could you let me do that to you? It's embarrassing."
+          </div>
+          <div style="font-size:11px; color:#94a3b8; margin-top:6px;">— The Boardwalk Dog</div>
+        </div>
+        <p style="color:#94a3b8; font-size:12px;">
+          You were pulled out of the water onto the dry sand!
+        </p>
+        <button class="btn-primary" id="btn-gameover-restart" style="background:#ef4444;">START OVER</button>
+      </div>
+    </div>
+
+    <!-- DOG IS COMING Urgent Countdown Banner -->
+    <div id="dog-alert-overlay" class="modal hidden">
+      <div class="dog-alert-box">
+        <div class="alert-title-huge">DOG IS COMING</div>
+        <div class="alert-subtext">COLLISION COURSE LOCKED · BRACE FOR IMPACT</div>
+        <div class="urgent-timer" id="urgent-countdown">10.000</div>
+        <div class="alert-warning-bar">⚠️ DOG CHARGE SPEED: MACH 3 ⚠️</div>
+      </div>
+    </div>
+
+    <!-- Mock Pokémon Turn-Based Battle Screen -->
+    <div id="battle-screen" class="modal hidden">
+      <div class="battle-arena">
+        <!-- Dog Move Choice Announcement Pop-up -->
+        <div id="dog-bark-announcement" class="dog-bark-flash hidden">
+          <div class="dog-bark-box">
+            <div class="dog-bark-round" id="dog-bark-round-text">ROUND 1 OF 3</div>
+            <div class="dog-bark-content">
+              <span class="dog-bark-emoji">🐶</span>
+              <div class="dog-bark-titles">
+                <span class="dog-bark-who">BOARDWALK DOG</span>
+                <span class="dog-bark-action">CHOSE <span class="dog-bark-highlight">BARK!</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batman Comic Splash Banner (IT'S SUPER EFFECTIVE!) -->
+        <div id="batman-splash" class="batman-flash hidden">
+          <div class="batman-starburst">
+            <span>IT'S SUPER EFFECTIVE!</span>
+          </div>
+        </div>
+
+        <!-- Upper Unit: Opponent Boardwalk Dog (Top Right) -->
+        <div class="battle-units-row">
+          <!-- Player Fish Left -->
+          <div class="battle-unit fish-unit">
+            <div class="unit-sprite fish-sprite" id="fish-battle-avatar" style="display:flex; justify-content:center; align-items:center;">
+              <svg width="104" height="74" viewBox="0 0 100 70" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block; overflow:visible; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));">
+                <!-- Tail Fin (deep orange #ea580c) -->
+                <path d="M 28 35 L 7 16 L 15 35 L 7 54 Z" fill="#ea580c" stroke="#c2410c" stroke-width="2" stroke-linejoin="round"/>
+                <!-- Dorsal Fin (deep orange #ea580c) -->
+                <path d="M 38 18 L 54 6 L 62 18 Z" fill="#ea580c" stroke="#c2410c" stroke-width="2" stroke-linejoin="round"/>
+                <!-- Main Body (vibrant clownfish orange #f97316) -->
+                <ellipse cx="50" cy="35" rx="30" ry="20" fill="#f97316" stroke="#ea580c" stroke-width="2"/>
+                <!-- Main Vertical Clownfish Stripe (pure white #ffffff) -->
+                <ellipse cx="46" cy="35" rx="6" ry="19.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+                <!-- Secondary Tail White Stripe (pure white #ffffff) -->
+                <ellipse cx="26" cy="35" rx="3.5" ry="11" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+                <!-- Pectoral Fin (bright orange #fb923c) -->
+                <ellipse cx="52" cy="41" rx="7" ry="4" transform="rotate(-15 52 41)" fill="#fb923c" stroke="#ea580c" stroke-width="1.5"/>
+                <!-- Stapler held by the fish -->
+                <rect x="56" y="39" width="20" height="7" rx="2" fill="#64748b" stroke="#334155" stroke-width="1"/>
+                <rect x="60" y="46" width="9" height="9" rx="1" fill="#334155"/>
+                <rect x="73" y="41" width="3" height="3" fill="#38bdf8"/>
+                <!-- Eye: White sclera with dark pupil and shine reflection -->
+                <circle cx="68" cy="27" r="6.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+                <circle cx="70" cy="27" r="3.5" fill="#0f172a"/>
+                <circle cx="71.5" cy="25.5" r="1.2" fill="#ffffff"/>
+              </svg>
+            </div>
+            <div class="unit-status-box">
+              <div class="unit-header">
+                <span class="unit-name">🐠 GERALD (YOU)</span>
+                <span class="unit-level">Lv. 1</span>
+              </div>
+              <div class="hp-bar-container">
+                <div class="hp-label">HP</div>
+                <div class="hp-bar">
+                  <div id="fish-hp-fill" class="hp-fill" style="width: 100%;"></div>
+                </div>
+              </div>
+              <div class="unit-stats">
+                <span id="fish-hp-text">10 / 10</span>
+                <span class="stat-badge">ATK: 0.4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Opponent Dog Right -->
+          <div class="battle-unit dog-unit">
+            <div class="unit-status-box">
+              <div class="unit-header">
+                <span class="unit-name">🐶 BOARDWALK DOG</span>
+                <span class="unit-level" style="color:#f59e0b;">Lv. 99</span>
+              </div>
+              <div class="hp-bar-container">
+                <div class="hp-label">HP</div>
+                <div class="hp-bar">
+                  <div id="dog-hp-fill" class="hp-fill" style="width: 100%;"></div>
+                </div>
+              </div>
+              <div class="unit-stats">
+                <span id="dog-hp-text">4000 / 4000</span>
+                <span class="stat-badge">ATK: 72</span>
+              </div>
+            </div>
+            <div class="unit-sprite dog-sprite" id="dog-battle-avatar">🐕</div>
+          </div>
+        </div>
+
+        <!-- Battle Dialogue & Command Console (Bottom) -->
+        <div class="battle-console">
+          <div id="battle-dialogue" class="battle-text-box">
+            Wild BOARDWALK DOG appeared! It's sizing you up!
+          </div>
+          <div class="battle-commands">
+            <button class="btn-battle" id="btn-battle-attack">⚔️ ATTACK</button>
+            <button class="btn-battle" id="btn-battle-defend">🛡️ DEFEND</button>
+            <button class="btn-battle" id="btn-battle-run">🏃 RUN AWAY</button>
+            <button class="btn-battle btn-sub" id="btn-battle-magic">✨ MAGIC</button>
+            <button class="btn-battle btn-sub" id="btn-battle-skills">⚡ SKILLS</button>
+            <button class="btn-battle btn-sub" id="btn-battle-items">🎒 ITEMS</button>
+          </div>
+        </div>
+
+        <!-- Submenu Modal for Magic / Skills / Items -->
+        <div id="battle-sub-popup" class="battle-sub-popup hidden">
+          <div class="sub-popup-title" id="sub-popup-title">ITEMS</div>
+          <div class="sub-popup-content" id="sub-popup-content"></div>
+          <button class="btn-sub-close" id="btn-sub-close">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mystery Chest Roulette Modal -->
+    <div id="chest-modal" class="modal hidden">
+      <div class="modal-box" style="max-width:520px; text-align:center; border-color:#f59e0b; box-shadow:0 0 50px rgba(245,158,11,0.4); position:relative; overflow:hidden;">
+        
+        <div class="modal-title" style="justify-content:center; color:#f59e0b; font-size:18px;">
+          🎰 MYSTERY CHEST BLOCK 🎰
+        </div>
+
+        <div style="font-size:11px; color:#94a3b8; font-family:monospace; margin-bottom:12px;">
+          DIAMONDS REMAINING: <span id="chest-modal-diamonds" style="color:#38bdf8; font-weight:bold;">1</span>
+        </div>
+
+        <!-- The Cycling Mystery Block -->
+        <div id="chest-block-frame" class="chest-roulette-block">
+          <div id="chest-display-card" class="chest-card">
+            <div id="chest-icon" class="chest-big-icon">🎁</div>
+            <div id="chest-name" class="chest-card-name">MYSTERY CHEST</div>
+            <div id="chest-type-tag" class="chest-card-tag">CYCLING...</div>
+          </div>
+        </div>
+
+        <!-- Status / Suspense Text -->
+        <div id="chest-status-box" style="margin:14px 0 10px 0; min-height:48px; display:flex; align-items:center; justify-content:center;">
+          <div id="chest-status-text" style="font-size:14px; font-weight:bold; color:#cbd5e1;">
+            Hit PULL to spin the mystery block!
+          </div>
+        </div>
+
+        <!-- Dramatic Shaking Indicator -->
+        <div id="chest-shake-warning" class="hidden" style="color:#f87171; font-family:monospace; font-size:12px; font-weight:bold; margin-bottom:10px; letter-spacing:1px; animation: pulse 0.5s infinite alternate;">
+          ⚠️ WHOA! THE CHEST IS SHAKING VIOLENTLY! ⚠️
+        </div>
+
+        <!-- Comic GOTCHA Overlay (For Fancy Gold Chest & Transformed Shaky Chest) -->
+        <div id="gotcha-splash" class="gotcha-flash hidden">
+          <div class="gotcha-starburst" id="gotcha-starburst">
+            <span id="gotcha-text">GOTCHA!!</span>
+          </div>
+          <div id="gotcha-subtext" style="font-size:14px; color:#fef08a; font-weight:bold; margin-top:14px; text-shadow:0 2px 4px #000;">
+            Empty box! You fell for the bait!
+          </div>
+          <button class="btn-primary" id="btn-gotcha-close" style="margin-top:16px; background:#ef4444; border:2px solid #ffffff; font-size:14px;">
+            ACCEPT DEFEAT ✕
+          </button>
+        </div>
+
+        <!-- Reward Reveal Box (for 5-10 Dice or 5-10 Clout) -->
+        <div id="chest-reward-box" class="hidden" style="margin:12px 0; padding:12px; background:rgba(16,185,129,0.15); border:1px solid #10b981; border-radius:10px;">
+          <div style="font-size:11px; color:#94a3b8; font-family:monospace;">CHEST CONTENTS UNLOCKED:</div>
+          <div id="chest-reward-text" style="font-size:20px; font-weight:900; color:#34d399; margin-top:4px;">
+            +8 DICE!
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div id="chest-buttons-container" style="display:flex; gap:10px; justify-content:center; margin-top:12px;">
+          <button class="btn-primary hidden" id="btn-open-selected-chest" style="background:linear-gradient(135deg, #f59e0b, #ef4444); font-size:16px;">
+            OPEN CHEST 🔓
+          </button>
+          <button class="btn-hud hidden" id="btn-chest-close" style="padding:12px 24px; font-size:14px;">
+            COLLECT & CLOSE
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="modal hidden">
+      <div class="modal-box" style="max-width:480px; text-align:center; border-color:#10b981;">
+        <div class="modal-title" style="justify-content:center; color:#10b981;">
+          🏆 GRAND DINING MASTERY!
+        </div>
+        <p style="color:#94a3b8; font-size:13px;">
+          You stapled Square Eels to humans across all territories, and the humans truly loved every single second of it!
+        </p>
+
+        <!-- Diamond Reward Banner -->
+        <div id="vic-diamond-banner" style="margin: 12px 0; padding: 10px; background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; border-radius: 8px; color: #38bdf8; font-weight: bold; font-size: 14px;">
+          💎 +1 DIAMOND WON! (Total: <span id="vic-diamonds">1</span>)
+        </div>
+
+        <!-- Dice High Score Banner (Only shown if player actually rolled dice in dog fight!) -->
+        <div id="vic-dice-banner" class="hidden" style="margin: 8px 0; padding: 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; border-radius: 8px; color: #f59e0b; font-weight: bold; font-size: 13px;">
+          🎲 DOG FIGHT DICE HIGH SCORE: <span id="vic-dice-score">0</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:left; margin-top:10px;">
+          <div class="badge" style="display:flex; flex-direction:column; align-items:flex-start;">
+            <span style="font-size:10px; color:#94a3b8;">FINAL CLOUT</span>
+            <span style="font-size:18px; color:#fbbf24;" id="vic-clout">0</span>
+          </div>
+          <div class="badge" style="display:flex; flex-direction:column; align-items:flex-start;">
+            <span style="font-size:10px; color:#94a3b8;">EELS STAPLED</span>
+            <span style="font-size:18px; color:#38bdf8;" id="vic-eels">0</span>
+          </div>
+          <div class="badge" style="display:flex; flex-direction:column; align-items:flex-start;">
+            <span style="font-size:10px; color:#94a3b8;">DINERS SEATED</span>
+            <span style="font-size:18px; color:#e879f9;" id="vic-diners">0</span>
+          </div>
+          <div class="badge" style="display:flex; flex-direction:column; align-items:flex-start;">
+            <span style="font-size:10px; color:#94a3b8;">DAYS SURVIVED</span>
+            <span style="font-size:18px; color:#34d399;" id="vic-days">3</span>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-play-again" style="margin-top:14px;">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Real Store Modal (In-App Purchases Parody) -->
+    <div id="real-store-modal" class="modal hidden">
+      <div class="modal-box" style="max-width:520px; text-align:center; border-color:#22c55e; box-shadow:0 0 50px rgba(34,197,94,0.3); position:relative;">
+        
+        <div class="modal-title" style="justify-content:center; color:#22c55e; font-size:18px;">
+          🏪 OFFICIAL REAL MONEY STORE (USD)
+        </div>
+        
+        <p style="color:#94a3b8; font-size:12px; margin-bottom:12px;">
+          Microtransactions & Aquatic Identity Services · Certified Real Currency
+        </p>
+
+        <!-- Current Fish Identity Card -->
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:12px; margin-bottom:14px;">
+          <div style="font-size:10px; font-family:monospace; color:#94a3b8; text-transform:uppercase;">CURRENT OFFICIAL FISH NAME:</div>
+          <div id="real-store-current-name" style="font-size:22px; font-weight:900; color:#38bdf8; letter-spacing:1px; margin-top:2px;">
+            ???
+          </div>
+          <div id="real-store-change-count" style="font-size:10px; font-family:monospace; color:#64748b; margin-top:4px;">
+            Total Name Changes Executed: 0
+          </div>
+        </div>
+
+        <!-- The Product Item Box -->
+        <div id="real-store-product-card" style="background:rgba(2,6,23,0.7); border:2px solid #334155; border-radius:12px; padding:16px; margin-bottom:14px; transition:all 0.3s;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:bold; font-size:14px; color:#f8fafc;">🏷️ Change Fish's Name</span>
+            <span id="real-store-price-tag" style="font-family:monospace; font-size:18px; font-weight:900; color:#22c55e;">$10.00</span>
+          </div>
+
+          <p style="font-size:11px; color:#94a3b8; text-align:left; margin-top:8px; line-height:1.4;">
+            Underwater microtransaction. Billed directly to your conscience.
+          </p>
+
+          <!-- Milestone Hint / Stop pleading text -->
+          <div id="real-store-hint" style="margin-top:10px; font-size:12px; font-weight:bold; min-height:18px; color:#f59e0b;">
+            <!-- Populated dynamically -->
+          </div>
+
+          <button id="btn-add-to-cart" class="btn-primary" style="width:100%; margin-top:12px; background:linear-gradient(135deg, #10b981, #059669); font-size:15px; cursor:pointer;">
+            ADD TO CART ($10.00)
+          </button>
+        </div>
+
+        <!-- Quiz / Name Input Area (Appears when Add to Cart is clicked) -->
+        <div id="real-store-quiz-box" class="hidden" style="background:rgba(15,23,42,0.9); border:1px solid #f59e0b; border-radius:10px; padding:14px; margin-bottom:14px;">
+          <div id="real-store-quiz-prompt" style="font-size:13px; font-weight:bold; color:#fef08a; margin-bottom:8px;">
+            Do you know the fish's name now?
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="real-store-name-input" placeholder="Enter current fish name..." style="flex:1; padding:10px; background:#020617; border:1px solid #475569; border-radius:8px; color:#ffffff; font-family:monospace;" />
+            <button id="btn-submit-name-order" class="btn-primary" style="padding:10px 16px; font-size:13px; cursor:pointer;">VERIFY</button>
+          </div>
+        </div>
+
+        <!-- Custom Name Picker Box (For 10th milestone and beyond) -->
+        <div id="real-store-custom-picker-box" class="hidden" style="background:rgba(15,23,42,0.9); border:2px solid #ec4899; border-radius:10px; padding:14px; margin-bottom:14px;">
+          <div style="font-size:13px; font-weight:bold; color:#f472b6; margin-bottom:8px;">
+            ✨ PICK YOUR OWN NAME, AGAIN!! ✨
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="real-store-custom-input" placeholder="Type your chosen fish name..." maxlength="22" style="flex:1; padding:10px; background:#020617; border:1px solid #f472b6; border-radius:8px; color:#ffffff; font-family:monospace; font-weight:bold;" />
+            <button id="btn-confirm-custom-name" class="btn-primary" style="background:linear-gradient(135deg, #ec4899, #8b5cf6); padding:10px 16px; font-size:13px; cursor:pointer;">SET NAME</button>
+          </div>
+        </div>
+
+        <!-- Order Result Feedback -->
+        <div id="real-store-feedback" class="hidden" style="padding:10px; border-radius:8px; font-size:13px; font-weight:bold; margin-bottom:12px;">
+          <!-- "order received" or "INCORRECT" -->
+        </div>
+
+        <!-- Current Debt Summary in Store (Hidden until after first transaction) -->
+        <div id="real-store-debt-row" class="hidden" style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #334155; padding-top:10px; font-family:monospace; font-size:12px;">
+          <span style="color:#94a3b8;">OUTSTANDING BALANCE:</span>
+          <span id="real-store-debt-display" style="color:#ef4444; font-weight:900;">you owe me $0.00</span>
+        </div>
+
+        <button class="btn-hud" id="btn-close-real-store" style="width:100%; margin-top:12px; padding:10px; cursor:pointer;">
+          EXIT REAL STORE
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Bottom "You owe me" debt banner -->
+    <div id="debt-banner" class="debt-bar hidden">
+      <span>you owe me <strong id="debt-amount-text" style="color:#ffffff;">$0.00</strong></span>
+    </div>
+
+    <!-- Mobile On-Screen Touch Controls (Active on touchscreens / Android) -->
+    <div id="touch-controls-layer" class="touch-overlay hidden">
+      <!-- Left: 4-Way D-Pad -->
+      <div class="touch-cluster touch-cluster-left">
+        <button class="touch-btn dpad-btn" id="touch-btn-up" data-key="KeyW">▲</button>
+        <div class="dpad-middle-row">
+          <button class="touch-btn dpad-btn" id="touch-btn-left" data-key="KeyA">◀</button>
+          <div class="dpad-center"></div>
+          <button class="touch-btn dpad-btn" id="touch-btn-right" data-key="KeyD">▶</button>
+        </div>
+        <button class="touch-btn dpad-btn" id="touch-btn-down" data-key="KeyS">▼</button>
+      </div>
+
+      <!-- Right: Action Buttons -->
+      <div class="touch-cluster touch-cluster-right">
+        <div class="touch-actions-row">
+          <button class="touch-btn touch-btn-sub" id="touch-btn-net" title="Place Net">🕸️</button>
+          <button class="touch-btn touch-btn-sub" id="touch-btn-reel" title="Reel Line">🎣</button>
+        </div>
+        <button class="touch-btn touch-btn-primary" id="touch-btn-fire" title="Action / Fire / Staple">⚡ FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
